@@ -31,3 +31,6 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# TypeScript incremental build info
+*.tsbuildinfo

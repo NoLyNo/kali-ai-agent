@@ -97,6 +97,64 @@ Dernière mise à jour : 2026-12-22
 - Bug réel trouvé en VM et corrigé : le parseur nmap XML lisait l'attribut `port` au lieu de `portid` → services enregistrés sur le port 0 (test de régression ajouté).
 - **Validation double plateforme** : `python -m pytest tests/ -q` → 27 passed sous Windows ET 27 passed sous Kali Linux (VM). Serveur réel démarré dans la VM : `GET /api/v1/health` → 200, `GET /health` → 200.
 
+## Mission « application fonctionnelle et à jour » - 2026-12-23
+
+### 1. Inventaire Phase 0 (état AVANT)
+| Domaine | Résultat mesuré |
+|---|---|
+| Backend démarrage | ✅ `GET /api/v1/health` → `{"status":"ok",...,"mode":"audit"}` (aucune erreur de démarrage) |
+| Frontend démarrage | ✅ `npm run dev` → HTTP 200 sur `127.0.0.1:5173` |
+| Tests backend | ✅ **327 passed** (couverture 87 %) |
+| Tests frontend | ✅ **9 passed** (2 fichiers) |
+| Build frontend | ✅ `npm run build` OK (avertissement : chunk > 500 kB, non bloquant) |
+| `npm audit --omit=dev` | ✅ 0 vulnérabilité en production |
+| Dépendances frontend | 13 paquets en retard, **uniquement des majeures** |
+| Dépendances Python | cryptography 51.0.1, httpx 0.29.0, pydantic 2.14.4, pydantic_core 2.50.5, pytest-cov 7.1.0, reportlab 5.2.0 |
+
+**CE QUI MARCHE** : démarrage backend/frontend, 327 tests backend, 9 tests frontend, build, migrations, health-check.
+**CE QUI NE MARCHE PAS** : rien de fonctionnel constaté dans cet environnement (aucun échec de test, aucune erreur de démarrage).
+**CE QUI N'A JAMAIS ÉTÉ TESTÉ (limites de l'environnement)** : outils Kali réels sous Windows (nmap, tshark, hping…), WinRM/WMI (`pywinrm` absent), SNMP réel (`snmpget` absent), Docker, polkit/pkexec, PostgreSQL.
+
+### 2. Corrections (problème → cause → fichiers → preuve)
+| Problème | Cause | Fichiers | Preuve |
+|---|---|---|---|
+| Aucun (aucune régression fonctionnelle) | — | — | suite verte |
+| Artefact de build suivi par git | `tsconfig.tsbuildinfo` commité | `.gitignore`, `frontend/tsconfig.tsbuildinfo` (désuivi) | commit `25866c3` |
+
+### 3. Dépendances mises à jour
+| Dépendance | Avant | Après | Tests après |
+|---|---|---|---|
+| pydantic (+ pydantic_core) | 2.12.5 (core 2.41.5) | **2.14.4** (core 2.50.5) | ✅ 327 passed |
+| httpx | 0.28.1 | **0.29.0** | ✅ 327 passed |
+| pytest-cov (dev) | 6.3.0 | **7.1.0** (`requirements-dev.txt` : `<8.0`) | ✅ 10 tests ciblés + coverage OK |
+
+**Bloquées - validation requise (rupture majeure) :**
+- `cryptography` 46.0.7 → **51.0.1** : cumule PYSEC-2026-3552/3553/3554 et GHSA-537c-gmf6-5ccf (corrigées à partir de 48.0.1). `requirements.txt` épingle `<47` ; le saut majeur (Fernet, hachages, Argon2) doit être validé par l'administrateur.
+- `reportlab` 4.5.1 → 5.2.0 (majeure, génération PDF).
+- Frontend : React 19, Vite 8, Vitest 5, TypeScript 7, Tailwind 4, jsdom 31, lucide 1.x… toutes majeures - elles nécessitent une réécriture (> 30 lignes) : validation requise. Les 5 vulnérabilités npm dev-only ne se corrigent que par ces majeures (vitest/jsdom).
+- `pillow` 13.0.0 (CVE-2026-137940) : aucune version corrigée publiée.
+
+### 4. État final (commandes exécutées)
+| Commande | Résultat |
+|---|---|
+| `python -m pytest tests/ -q` | ✅ 327 passed (65-70 s), couverture 87 % |
+| `npm test` | ✅ 9 passed |
+| `npm run build` | ✅ succès |
+| `python -c "from backend.api.app import app; ..."` | ✅ **218 routes OpenAPI**, 34 routeurs chargés |
+| `python scripts/migrate_db.py --database sqlite:///<base fraîche>` | ✅ schéma complet créé à head |
+| `npm audit --omit=dev` | ✅ 0 vulnérabilité production |
+| `pip-audit -r requirements.txt` | ⚠️ 8 CVE dans 2 paquets (cryptography, pillow) - documentées |
+
+### 5. Reste non fonctionnel ou non testable
+- Outils Kali sous Windows : indisponibles, déclarés par la plateforme (jamais simulés).
+- WinRM/WMI : `pywinrm` absent. SNMP : `snmpget` absent. Docker : absent. Polkit : absent sous Windows (à valider sur Kali).
+- PostgreSQL : non exécuté.
+- Exécution réelle de la CI GitHub Actions : impossible avant un push sur GitHub.
+
+### 6. Points de restauration
+- Tags/commits git : `pre-dependency-updates` (tag), `cef7f85` (initial), `86dc06c`, `0d05920` (outillage d'audit), `25866c3` (tsbuildinfo).
+- Copies de base de données : `data/kali_agent.db.before_migration` et `.before_repair` (runtime, ignorés par git).
+
 ## Plan d'action d'audit (outillage, CI, documentation) - 2026-12-23
 
 Aucun code applicatif modifié, excepté les erreurs F-level exigées par l'étape 4.

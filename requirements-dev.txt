@@ -1,4 +1,4 @@
 # Development / quality tooling - NOT required at runtime
-pytest-cov>=5.0,<7.0
+pytest-cov>=7.0,<8.0
 ruff>=0.8,<1.0
 mypy>=1.13,<2.0

@@ -91,7 +91,8 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-3-5-haiku-latest"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    # Verified working default (gemini-2.5-flash is no longer served to new users).
+    gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     mistral_api_key: str = ""

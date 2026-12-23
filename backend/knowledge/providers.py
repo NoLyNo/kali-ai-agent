@@ -7,6 +7,7 @@ local rule-based fallback that always works offline.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -37,6 +38,17 @@ class BaseProvider:
         raise NotImplementedError
 
 
+class ProviderError(RuntimeError):
+    """Non-transient provider failure (authentication, configuration, model...)."""
+
+
+class ProviderTransientError(ProviderError):
+    """Transient provider failure (rate limit, 5xx) eligible for a bounded retry."""
+
+
+TRANSIENT_HTTP_STATUSES = {429, 500, 502, 503, 504}
+
+
 def _check_response(resp: Any, provider: str) -> None:
     """Raise a descriptive, secret-free error for non-2xx provider responses."""
     status = getattr(resp, "status_code", 200)
@@ -46,7 +58,10 @@ def _check_response(resp: Any, provider: str) -> None:
         detail = (resp.text or "")[:300]
     except Exception:  # noqa: BLE001 - body is best effort
         detail = ""
-    raise RuntimeError(f"{provider} API HTTP {status}: {detail or 'aucun détail renvoyé'}")
+    message = f"{provider} API HTTP {status}: {detail or 'aucun détail renvoyé'}"
+    if status in TRANSIENT_HTTP_STATUSES:
+        raise ProviderTransientError(message)
+    raise ProviderError(message)
 
 
 class LocalRulesProvider(BaseProvider):
@@ -427,26 +442,43 @@ def ask(
         provider_metrics.record(provider.kind, (time.monotonic() - started) * 1000, True)
         return AIResponse(answer=answer, provider=provider.kind, model=provider.model, sources=source_list, grounded=True)
 
-    try:
-        text = provider.complete(system, prompt)
-        provider_metrics.record(provider.kind, (time.monotonic() - started) * 1000, True)
-        return AIResponse(
-            answer=text + "\n\nSources utilisées:\n- " + "\n- ".join(source_list),
-            provider=provider.kind,
-            model=provider.model,
-            sources=source_list,
-            grounded=True,
-        )
-    except Exception as exc:
-        provider_metrics.record(provider.kind, (time.monotonic() - started) * 1000, False, f"{type(exc).__name__}: {exc}")
-        log.warning("ai_provider_failed_fallback", extra={"event": "ai_fallback", "provider": provider.kind, "error": str(exc)})
-        return AIResponse(
-            answer=(
-                f"Fournisseur {provider.kind} indisponible ({type(exc).__name__}: {str(exc)[:220]}).\n"
-                "Réponse déterministe fondée sur les données réelles :\n\n" + "\n".join(context_lines)
-            ),
-            provider="local_rules",
-            model=LocalRulesProvider.model,
-            sources=source_list,
-            grounded=True,
-        )
+    # Bounded retry: transient provider failures only (503/429/timeout), never 401/404.
+    max_attempts = 2
+    attempts = 0
+    last_error: Exception | None = None
+    while attempts < max_attempts:
+        attempts += 1
+        try:
+            text = provider.complete(system, prompt)
+            provider_metrics.record(provider.kind, (time.monotonic() - started) * 1000, True)
+            return AIResponse(
+                answer=text + "\n\nSources utilisées:\n- " + "\n- ".join(source_list),
+                provider=provider.kind,
+                model=provider.model,
+                sources=source_list,
+                grounded=True,
+            )
+        except ProviderTransientError as exc:
+            last_error = exc
+            provider_metrics.record(provider.kind, (time.monotonic() - started) * 1000, False, f"{type(exc).__name__}: {exc}")
+            if attempts < max_attempts:
+                time.sleep(1.5)  # bounded backoff
+                started = time.monotonic()
+        except Exception as exc:  # noqa: BLE001 - non-transient: no retry
+            last_error = exc
+            provider_metrics.record(provider.kind, (time.monotonic() - started) * 1000, False, f"{type(exc).__name__}: {exc}")
+            break
+
+    exc = last_error or RuntimeError("fournisseur indisponible")
+    log.warning("ai_provider_failed_fallback", extra={"event": "ai_fallback", "provider": provider.kind, "error": str(exc), "attempts": attempts})
+    return AIResponse(
+        answer=(
+            f"Fournisseur {provider.kind} indisponible ({type(exc).__name__}: {str(exc)[:220]})."
+            + (f" {attempts} tentative(s) effectuée(s)." if attempts > 1 else "")
+            + "\nRéponse déterministe fondée sur les données réelles :\n\n" + "\n".join(context_lines)
+        ),
+        provider="local_rules",
+        model=LocalRulesProvider.model,
+        sources=source_list,
+        grounded=True,
+    )

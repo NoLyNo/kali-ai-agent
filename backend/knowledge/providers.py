@@ -408,7 +408,7 @@ def ask(
         "Ne propose jamais d'exécuter une commande arbitraire hors périmètre autorisé. "
         "Cite explicitement les sources utilisées et indique si les données proviennent de la base locale ou du RAG."
     )
-    prompt = f"Contexte factuel:\n" + "\n".join(context_lines) + f"\n\nQuestion de l'analyste: {question}\n"
+    prompt = "Contexte factuel:\n" + "\n".join(context_lines) + f"\n\nQuestion de l'analyste: {question}\n"
     source_list = citations(docs) + ["base_de_donnees_locale (états, findings, alertes)"]
 
     import time

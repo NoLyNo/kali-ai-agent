@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ipaddress
 import re
 from datetime import datetime, timezone
 from typing import Any
@@ -10,7 +9,7 @@ from typing import Any
 import psutil
 from sqlalchemy.orm import Session
 
-from backend.core.errors import AppError, ValidationError
+from backend.core.errors import ValidationError
 from backend.database.models import Alert, Baseline, Host, Service
 from backend.security.audit import record_audit
 from backend.tools.registry import tool_registry

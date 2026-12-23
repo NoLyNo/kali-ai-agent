@@ -10,7 +10,7 @@ from backend.api.schemas import ApprovalDecision, BackupRequest, RestoreRequest,
 from backend.backups.diff import explain_anomalies
 from backend.backups.service import BackupService
 from backend.backups.versions import host_versions, verify_backup_integrity, verify_restore
-from backend.core.errors import Forbidden, NotFound
+from backend.core.errors import Forbidden
 from backend.database.base import get_db
 from backend.database.models import ApprovalRequest, ConfigBackup, ConfigDiff, Host, User
 from backend.database.repository import get_or_404, list_all

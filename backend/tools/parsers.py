@@ -71,7 +71,6 @@ def parse_nmap_text(text: str) -> dict[str, Any]:
     current: dict[str, Any] | None = None
     for line in text.splitlines():
         line = line.strip()
-        m = re.match(r"^Host is up \(([\d.]+)s latency\)\.", line)
         ip_match = re.match(r"^Nmap scan report for (?:.+ \((\d{1,3}(?:\.\d{1,3}){3})\)|(\d{1,3}(?:\.\d{1,3}){3}))$", line)
         mac_match = re.match(r"^MAC Address: ([0-9A-Fa-f:]{17})(?: \((.+)\))?", line)
         if ip_match:

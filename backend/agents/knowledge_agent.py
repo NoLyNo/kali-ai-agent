@@ -1,6 +1,7 @@
 """7. Knowledge Agent (RAG ingestion and retrieval)."""
 
 from __future__ import annotations
+from typing import Any
 
 from sqlalchemy.orm import Session
 

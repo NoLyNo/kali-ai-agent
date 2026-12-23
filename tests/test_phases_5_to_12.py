@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-import os
 import socket
 import threading
 
 import pytest
 
-from backend.core.config import BACKUP_DIR, REPORT_DIR, get_settings
+from backend.core.config import BACKUP_DIR, get_settings
 from backend.database.base import get_session_factory
 from backend.database.models import ConfigBackup, Finding, Host, Service
 from backend.security.secrets import read_encrypted
-from backend.security.tokens import decode_token
 from tests.helpers import create_user
 
 

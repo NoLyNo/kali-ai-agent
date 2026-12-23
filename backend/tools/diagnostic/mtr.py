@@ -1,7 +1,7 @@
 """MTR path diagnostics adapter."""
 
 from backend.tools.base import ArgRule, ToolSpec
-from backend.tools.validators import choice, positive_int, target_endpoint
+from backend.tools.validators import positive_int, target_endpoint
 
 SPEC = ToolSpec(
     name="mtr",

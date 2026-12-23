@@ -1,7 +1,7 @@
 """iperf3 throughput measurement adapter (client mode, authorized target only)."""
 
 from backend.tools.base import ArgRule, ToolSpec
-from backend.tools.validators import choice, positive_int, target_ip
+from backend.tools.validators import positive_int, target_ip
 
 SPEC = ToolSpec(
     name="iperf3",

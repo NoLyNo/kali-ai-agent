@@ -7,8 +7,7 @@ stopped cleanly. A job that is disabled is never executed even if due.
 from __future__ import annotations
 
 import threading
-import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from backend.automation.jobs import execute_job

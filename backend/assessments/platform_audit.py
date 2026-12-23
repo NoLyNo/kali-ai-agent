@@ -8,11 +8,9 @@ Secrets are never included in the output - only their length/class.
 from __future__ import annotations
 
 import importlib.metadata as md
-import inspect
 import os
 import re
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy.orm import Session

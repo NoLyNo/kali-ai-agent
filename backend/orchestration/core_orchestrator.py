@@ -6,7 +6,6 @@ mission is never persisted without a validated analysis and a whitelisted plan.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy.orm import Session

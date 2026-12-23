@@ -21,7 +21,7 @@ from backend.ai_assistant.guardrails.input_guard import sanitize_message
 from backend.ai_assistant.guardrails.output_guard import inspect as inspect_output
 from backend.ai_assistant.guardrails.permission_guard import mode_scope
 from backend.ai_assistant.modes import get_profile
-from backend.contracts.assistant import AssistantIntent, AssistantRequest, AssistantResponse
+from backend.contracts.assistant import AssistantRequest, AssistantResponse
 from backend.database.models import User
 from backend.knowledge.providers import ask
 from backend.security.audit import record_audit

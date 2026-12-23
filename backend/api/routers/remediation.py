@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from backend.api.schemas import RemediationDecision, RemediationPlanRequest
 from backend.database.base import get_db
 from backend.database.models import RemediationPlan, User
-from backend.database.repository import get_or_404, list_all
+from backend.database.repository import list_all
 from backend.security.rbac import require_permission
 from backend.vulnerabilities.remediation import approve_plan, create_plan, execute_plan, verify_plan
 

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable
 
-from backend.core.errors import ToolUnavailable, ValidationError
+from backend.core.errors import ValidationError
 from backend.tools.validators import safe_text
 
 ArgValidator = Callable[[Any], list[str]]

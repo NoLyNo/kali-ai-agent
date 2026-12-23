@@ -11,7 +11,7 @@ from backend.api.schemas import CVEImport, CVESyncRequest, FindingStatusUpdate, 
 from backend.core.errors import NotFound, ValidationError
 from backend.database.base import get_db
 from backend.database.models import CVE, Recommendation, User
-from backend.database.repository import get_or_404, list_all
+from backend.database.repository import list_all
 from backend.recommendations.engine import approve_recommendation, generate_recommendations
 from backend.security.audit import record_audit
 from backend.security.rbac import require_permission

@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from backend.agents.base import AgentMessage, AgentResult
-from backend.agents.registry import AGENT_MODULES, load_agent
+from backend.agents.registry import load_agent
 from backend.core.events import event_bus
 from backend.core.logging import get_logger
 from backend.database.models import AgentRun, Task

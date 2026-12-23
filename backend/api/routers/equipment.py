@@ -18,7 +18,7 @@ from backend.backups.adapters import ADAPTERS
 from backend.backups.service import BackupService
 from backend.core.errors import AppError, ValidationError
 from backend.database.base import get_db
-from backend.database.models import Finding, Host, Recommendation, User
+from backend.database.models import Finding, Recommendation, User
 from backend.network.ip_utils import assert_authorized_target
 from backend.network.topology import upsert_host
 from backend.recommendations.engine import generate_recommendations

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.database.base import get_session_factory
-from backend.database.models import CVE, Host, Service
+from backend.database.models import CVE, Service
 from backend.network.topology import upsert_host
 
 

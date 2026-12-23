@@ -97,6 +97,23 @@ Dernière mise à jour : 2026-12-22
 - Bug réel trouvé en VM et corrigé : le parseur nmap XML lisait l'attribut `port` au lieu de `portid` → services enregistrés sur le port 0 (test de régression ajouté).
 - **Validation double plateforme** : `python -m pytest tests/ -q` → 27 passed sous Windows ET 27 passed sous Kali Linux (VM). Serveur réel démarré dans la VM : `GET /api/v1/health` → 200, `GET /health` → 200.
 
+## Plan d'action d'audit (outillage, CI, documentation) - 2026-12-23
+
+Aucun code applicatif modifié, excepté les erreurs F-level exigées par l'étape 4.
+
+| Étape | Statut | Preuve | Écarts / notes |
+|---|---|---|---|
+| 1. Versionnement | ✅ fait | `git init` + commit `cef7f85` (489 fichiers, 50 637 insertions) puis `86dc06c` (.gitattributes) ; `git status --short` = 0 ligne ; `git log --oneline` = 2 commits | Secrets : aucun secret réel détecté (seuls des motifs factices de test dans `tests/test_assistant_guardrails.py:49,53,155,162`) ; `.env` absent du dépôt. `.gitignore` complété (dist/, caches ruff/mypy, couverture, `*.log`). Identité locale générique `kali-ai-agent <agent@local.invalid>` à remplacer. Aucun dépôt distant configuré → à faire manuellement : `git remote add origin <url>` puis `git push -u origin master`. |
+| 2. CI GitHub Actions | ✅ fait (non exécutable avant push) | `.github/workflows/ci.yml` validé par `yaml.safe_load` : jobs `backend` et `frontend`, déclencheurs `push`/`pull_request` sur `main`, actions épinglées (`checkout@v4`, `setup-python@v5`, `setup-node@v4`) | La CI installe aussi `requirements-dev.txt` (car `pytest.ini` active `--cov`). Nécessite un push sur GitHub pour s'exécuter réellement. |
+| 3. Couverture | ✅ fait | `pytest` + `pytest-cov` : **87 %** global (12 492 statements, 1 609 manqués) ; 327 passed ; config `.coveragerc` + `pytest.ini` | 9 modules < 50 % : `guardrails/safety_policy.py` 0 %, `discovery/interfaces.py` 0 %, `tools/monitoring/snmp.py` 23 %, `vulnerabilities/feeds.py` 27 %, `tools/audit/greenbone.py` 37 %, `tools/parsers.py` 38 %, `tools/monitoring/zeek.py` 39 %, `tools/monitoring/suricata.py` 46 %, `equipment/adapters/winrm.py` 46 %. |
+| 4. Lint & typage | ✅ fait (F) / dette listée | `ruff check --select F backend/ tests/` → **All checks passed** ; mypy : **73 erreurs** (mode non strict) | Dette ruff restante : 198 (UP017 x114, I001 x36, UP037 x14, UP042 x10, E402 x7, UP035 x5, UP047 x3, UP041 x3, E741 x2, UP034 x2, UP031 x1, UP012 x1). Corrections F : 43 auto-fixes + vrai bug `timedelta` non importé (`automation/scheduler.py`) + 9 imports `Any` + 3 variables inutilisées. Suite rejouée après corrections : **327 passed**. |
+| 5. Audit dépendances | ✅ fait (aucune correction appliquée) | `pip-audit -r requirements.txt` : **8 vulnérabilités connues dans 2 paquets** ; `npm audit --omit=dev` : **0 vulnérabilité** en production | À valider avant mise à jour : `cryptography` 46.0.7 → 48.0.1/49.0.0/50.0.0 (PYSEC-2026-3552/3553/3554, GHSA-537c-gmf6-5ccf) - saut majeur, risque de rupture élevé (`requirements.txt` épingle `<47`) ; `pillow` 13.0.0 (CVE-2026-137940) sans version corrigée publiée. Environnement d'outillage complet : ~40 lignes CVE (requests, urllib3, werkzeug, uv). |
+| 6. Licence & changelog | ✅ fait | `LICENSE` (MIT) + `CHANGELOG.md` (Keep a Changelog, [Unreleased] + 0.1.0) | Aucun code tiers vendored (bibliothèques via pip/npm) : MIT applicable. Titulaire du copyright à ajuster si nécessaire. |
+
+### Actions restantes (nécessitent la VM Kali)
+- 8 : validation réelle polkit/PTY et outils Kali (améliorera la couverture de `snmp.py`, `parsers.py`, `feeds.py`).
+- 9 : factorisation des helpers de test et découpage des gros composants (effort L).
+
 ## Prochaines tâches (sur hôte Kali Linux autorisé)
 1. Valider les adaptateurs Kali actifs (nmap, tshark, nikto, lynis, greenbone) avec les binaires installés.
 2. Valider la collecte SSH/SNMP réelle des configurations constructeurs avec des équipements accessibles.

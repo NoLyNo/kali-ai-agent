@@ -14,7 +14,6 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from backend.ai_assistant.core.intent_engine import intent_engine
 from backend.ai_assistant.core.reasoning_engine import reasoning_engine
 from backend.ai_assistant.guardrails.jailbreak_guard import inspect_jailbreak
 from backend.ai_assistant.intelligence.intent_v2 import INTENT_AGENTS, intent_v2_engine

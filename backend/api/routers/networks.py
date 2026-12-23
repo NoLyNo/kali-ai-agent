@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from backend.api.schemas import NetworkCreate, NetworkOut
-from backend.core.errors import Conflict, Forbidden, ValidationError
+from backend.core.errors import Conflict, Forbidden
 from backend.database.base import get_db
 from backend.database.models import AuthorizedNetwork, User
 from backend.database.repository import get_or_404, list_all

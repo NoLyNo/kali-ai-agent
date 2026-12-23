@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from backend.core.config import get_settings
-from backend.core.errors import PolicyDenied, ToolExecutionError, ToolUnavailable, ValidationError
+from backend.core.errors import PolicyDenied, ToolUnavailable, ValidationError
 from backend.core.logging import get_logger
 from backend.database.base import get_session_factory
 from backend.database.models import ToolInvocation
@@ -150,7 +150,7 @@ class ControlledExecutor:
                 preexec_fn=_limits if os.name != "nt" else None,
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
             )
-        except subprocess.TimeoutExpired as exc:
+        except subprocess.TimeoutExpired:
             duration = (time.monotonic() - started) * 1000
             result = ToolResult(tool=spec.name, status="timeout", error=f"Exceeded {timeout}s timeout", duration_ms=duration, command_display=display)
             self._record(spec, display, True, "timeout", duration, None, result.error, actor)

@@ -6,11 +6,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from backend.core.errors import Forbidden
 from backend.core.events import event_bus
 from backend.database.models import Finding, Recommendation
 from backend.security.audit import record_audit
-from backend.vulnerabilities.correlator import severity_from_cvss
 
 PRIORITY_BY_SEVERITY = {"critical": "P1", "high": "P2", "medium": "P3", "low": "P4", "info": "P5"}
 

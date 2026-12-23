@@ -87,6 +87,7 @@ def estimate_resources(tool_id: str, target_count: int = 1) -> dict[str, Any]:
     per_target_seconds = min(settings.tool_timeout_seconds, 5)
     return {
         "tool_id": tool_id,
+        "tool_category": spec.category,
         "target_count": target_count,
         "estimated_duration_seconds": min(settings.tool_timeout_seconds, per_target_seconds * target_count),
         "estimated_ram_mb": settings.tool_memory_mb,

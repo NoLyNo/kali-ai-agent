@@ -10,7 +10,7 @@ from backend.core.errors import Unauthorized
 from backend.core.events import event_bus
 from backend.database.base import get_db
 from backend.database.models import Alert, Host, MonitorSample, User
-from backend.database.repository import get_or_404, list_all
+from backend.database.repository import get_or_404
 from backend.detection.engine import detection_engine
 from backend.monitoring.engine import MonitoringEngine
 from backend.security.rbac import require_permission

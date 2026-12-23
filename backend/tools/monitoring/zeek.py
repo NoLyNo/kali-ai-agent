@@ -9,7 +9,6 @@ from typing import Any
 from backend.core.config import DATA_DIR
 from backend.core.errors import ValidationError
 from backend.tools.base import ArgRule, ToolSpec
-from backend.tools.parsers import parse_json_lines
 from backend.tools.validators import safe_text
 
 PCAP_DIR = DATA_DIR / "pcaps"

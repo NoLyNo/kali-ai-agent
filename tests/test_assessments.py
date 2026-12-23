@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-import pytest
 
 from backend.database.base import get_session_factory
 from backend.database.models import Alert, AttackPath, Host, Service

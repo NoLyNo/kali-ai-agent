@@ -29,7 +29,6 @@ def test_assistant_chat_creates_and_continues_conversation(client, auth_headers)
 
 
 def test_intent_engine_covers_the_16_intents():
-    import pytest
 
     from backend.ai_assistant.core.intent_engine import intent_engine
 

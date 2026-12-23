@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from backend.contracts import MissionStatus
 from backend.core.errors import Conflict
-from backend.database.models import Mission, MissionTask
+from backend.database.models import MissionTask
 from backend.orchestration.task_manager import task_manager
 
 
@@ -102,7 +102,6 @@ class PythonEngine:
             return {"mission_id": mission.id, "status": "paused", "executed": executed}
 
         tasks = db.query(MissionTask).filter(MissionTask.mission_id == mission_id).all()
-        failed = [t for t in tasks if t.status == "FAILED"]
         unfinished = [t for t in tasks if t.status in {"PENDING", "READY", "RUNNING"}]
         for task in unfinished:
             task.status = "SKIPPED"

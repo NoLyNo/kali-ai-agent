@@ -2,7 +2,7 @@
 
 from backend.tools.base import ArgRule, ToolSpec
 from backend.tools.parsers import parse_nmap_xml
-from backend.tools.validators import choice, port_spec, safe_text, target_ip
+from backend.tools.validators import port_spec, safe_text, target_ip
 
 SPEC = ToolSpec(
     name="nmap-nse",

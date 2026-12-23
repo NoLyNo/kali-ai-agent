@@ -26,7 +26,6 @@ from backend.api.app import app
 from backend.core.config import get_settings
 from backend.database.base import get_session_factory, init_db
 from backend.database.models import User
-from backend.security.passwords import hash_password
 from backend.tools.registry import tool_registry
 
 get_settings.cache_clear()

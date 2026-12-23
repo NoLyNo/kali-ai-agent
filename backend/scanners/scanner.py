@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -10,7 +9,7 @@ from sqlalchemy.orm import Session
 from backend.core.errors import PolicyDenied
 from backend.core.events import event_bus
 from backend.core.logging import get_logger
-from backend.database.models import ScanResult, Service
+from backend.database.models import ScanResult
 from backend.network.ip_utils import assert_authorized_target
 from backend.network.topology import upsert_host, upsert_service
 from backend.security.policy import PolicyGuard

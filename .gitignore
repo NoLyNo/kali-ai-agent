@@ -1,0 +1,33 @@
+# Secrets and runtime state - never commit
+.env
+data/
+logs/
+reports/
+backups/*
+!backups/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Distribution / transfer artifacts and logs
+dist/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

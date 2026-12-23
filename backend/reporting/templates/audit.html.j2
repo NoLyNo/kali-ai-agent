@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ title }}</title>
+<style>
+  :root {
+    --navy: #0f172a; --blue: #1d4ed8; --sky: #0ea5e9; --slate: #475569;
+    --line: #cbd5e1; --bg-soft: #f1f5f9;
+    --critical: #dc2626; --high: #ea580c; --medium: #d97706; --low: #0284c7; --info: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; color: #0f172a; font-size: 12.5px; line-height: 1.5; background: #fff; }
+  .page { max-width: 900px; margin: 0 auto; padding: 28px 32px 48px; }
+  .cover { background: var(--navy); color: #fff; border-radius: 10px; padding: 36px 32px; margin-bottom: 24px; }
+  .cover .kicker { color: #38bdf8; font-weight: 700; letter-spacing: .14em; font-size: 10px; text-transform: uppercase; }
+  .cover h1 { margin: 10px 0 6px; font-size: 26px; line-height: 1.2; }
+  .cover p { margin: 0; color: #cbd5e1; font-size: 12.5px; }
+  .cover .classification { display: inline-block; margin-top: 16px; border: 1px solid #ef4444; color: #fca5a5; border-radius: 4px; padding: 3px 8px; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+  .meta-grid { display: grid; grid-template-columns: 180px 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 26px; }
+  .meta-grid div { padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 11.5px; }
+  .meta-grid div:nth-child(odd) { background: #e8eefc; font-weight: 600; }
+  .meta-grid div:nth-last-child(-n+2) { border-bottom: none; }
+  h2.sec { font-size: 16px; color: var(--navy); margin: 30px 0 4px; padding-bottom: 6px; border-bottom: 2px solid var(--sky); page-break-after: avoid; }
+  h3 { font-size: 12.5px; color: var(--blue); margin: 18px 0 6px; page-break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 11px; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: var(--navy); color: #fff; font-weight: 600; }
+  tbody tr:nth-child(even) { background: var(--bg-soft); }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 4px; color: #fff; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .critical { background: var(--critical); } .high { background: var(--high); } .medium { background: var(--medium); }
+  .low { background: var(--low); } .info { background: var(--info); }
+  .risk-box { display: flex; align-items: center; gap: 22px; color: #fff; border-radius: 10px; padding: 16px 22px; margin: 10px 0 6px; }
+  .risk-score { font-size: 34px; font-weight: 800; line-height: 1; }
+  .risk-level { font-size: 18px; font-weight: 700; }
+  .risk-caption { font-size: 10.5px; opacity: .9; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .kpi .label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+  .kpi .value { font-size: 21px; font-weight: 800; color: var(--blue); margin-top: 2px; }
+  .note { background: #fff7ed; border-left: 4px solid var(--medium); padding: 8px 12px; font-size: 11px; margin: 12px 0; }
+  .finding { border: 1px solid var(--line); border-left: 4px solid var(--slate); border-radius: 6px; padding: 10px 12px; margin: 8px 0; page-break-inside: avoid; }
+  .finding.critical { border-left-color: var(--critical); } .finding.high { border-left-color: var(--high); }
+  .finding.medium { border-left-color: var(--medium); } .finding.low { border-left-color: var(--low); }
+  .finding .head { font-weight: 700; font-size: 12px; }
+  .finding .sub { color: var(--slate); font-size: 10.5px; margin-top: 2px; }
+  .finding p { margin: 6px 0 0; font-size: 11px; }
+  .status-pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 600; background: #e2e8f0; color: #334155; }
+  ul.points { margin: 8px 0 14px; padding-left: 20px; }
+  ul.points li { margin: 4px 0; }
+  .footer { margin-top: 36px; border-top: 1px solid var(--line); color: var(--slate); font-size: 10.5px; }
+  .mono { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 10px; }
+  @media print {
+    .page { max-width: none; padding: 0; }
+    h2.sec { page-break-before: auto; }
+    .cover { border-radius: 0; }
+    @page { size: A4; margin: 16mm 14mm 18mm; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="cover">
+    <div class="kicker">Rapport d'audit de sécurité</div>
+    <h1>{{ title }}</h1>
+    <p>Infrastructures réseau autorisées · Analyse fondée exclusivement sur des données réelles</p>
+    <div class="classification">{{ classification }} · Ne pas diffuser sans autorisation</div>
+  </header>
+
+  <div class="meta-grid">
+    <div>Identifiant du rapport</div><div class="mono">{{ report_id }}</div>
+    <div>Date de génération</div><div>{{ generated_at_human }}</div>
+    <div>Généré par</div><div>{{ generated_by }}</div>
+    <div>Mode d'exploitation</div><div>{{ mode }} · passif uniquement : {{ 'oui' if passive_only else 'non' }}</div>
+    <div>Périmètre autorisé</div><div class="mono">{{ authorized | join(', ') }}</div>
+    <div>Application</div><div>{{ app_name }}</div>
+  </div>
+
+  <h2 class="sec">1. Synthèse exécutive</h2>
+
+  <div class="risk-box" style="background: {{ risk.color }}">
+    <div>
+      <div class="risk-caption">INDICE DE RISQUE</div>
+      <div class="risk-score">{{ risk.score }}<span style="font-size:16px">/100</span></div>
+    </div>
+    <div class="risk-level">{{ risk.level }}</div>
+  </div>
+  <p style="font-size:10.5px;color:var(--slate)">Formule : {{ risk.formula }}</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Équipements</div><div class="value">{{ summary.hosts }}</div></div>
+    <div class="kpi"><div class="label">Services ouverts</div><div class="value">{{ summary.services }}</div></div>
+    <div class="kpi"><div class="label">Findings</div><div class="value">{{ summary.findings }}</div></div>
+    <div class="kpi"><div class="label">Alertes ouvertes</div><div class="value">{{ summary.alerts }}</div></div>
+    <div class="kpi"><div class="label">Sauvegardes OK</div><div class="value">{{ summary.backups_ok }}/{{ summary.backups }}</div></div>
+    <div class="kpi"><div class="label">Recommandations</div><div class="value">{{ summary.recommendations }}</div></div>
+  </div>
+
+  <h3>Répartition par sévérité</h3>
+  <table>
+    <thead><tr><th>Sévérité</th><th>Nombre</th><th>Statut de vérification</th><th>Nombre</th></tr></thead>
+    <tbody>
+      {% for sev in ['critical', 'high', 'medium', 'low', 'info'] %}
+      <tr>
+        <td><span class="badge {{ sev }}">{{ severity_labels[sev] }}</span></td>
+        <td>{{ severity_counts[sev] }}</td>
+        {% if loop.index == 1 %}<td>Confirmée (preuve d'outil)</td><td>{{ status_counts.confirmed }}</td>{% endif %}
+        {% if loop.index == 2 %}<td>Potentielle (correspondance)</td><td>{{ status_counts.potential }}</td>{% endif %}
+        {% if loop.index == 3 %}<td>Non vérifiée</td><td>{{ status_counts.unverified }}</td>{% endif %}
+        {% if loop.index == 4 %}<td>Faux positif</td><td>{{ status_counts.false_positive }}</td>{% endif %}
+        {% if loop.index == 5 %}<td></td><td></td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>Points clés</h3>
+  <ul class="points">
+    {% for point in key_points %}<li>{{ point }}</li>{% endfor %}
+  </ul>
+
+  <h2 class="sec">2. Périmètre et méthodologie</h2>
+  <h3>Périmètre d'autorisation</h3>
+  <ul class="points">
+    {% for net in authorized %}<li class="mono">{{ net }}</li>{% endfor %}
+  </ul>
+  <p style="font-size:11px;color:var(--slate)">Toute cible hors de ces plages est refusée par la politique de sécurité de la plateforme (refus journalisé). Aucune donnée n'a été collectée hors périmètre.</p>
+
+  <h3>Méthodologie appliquée</h3>
+  <ul class="points">
+    <li>Découverte des équipements et inventaire des services ouverts dans le périmètre autorisé.</li>
+    <li>Corrélation des services détectés avec les bases CVE (NVD), le catalogue CISA KEV et les scores EPSS.</li>
+    <li>Collecte et analyse des configurations (différentiel, anomalies, paramètres faibles).</li>
+    <li>Évaluation des règles de détection et consolidation des alertes.</li>
+    <li>Production de recommandations structurées : risque, priorité, procédure, impact, retour arrière.</li>
+  </ul>
+  <p style="font-size:11px;color:var(--slate)">
+    Outils ayant réellement produit des résultats enregistrés :
+    {% if tools_used %}<span class="mono">{{ tools_used | join(', ') }}</span>{% else %}aucun outil de scan externe n'a encore été exécuté avec succès{% endif %}.
+    Les outils indisponibles sur l'hôte d'exécution sont déclarés en annexe A ; aucune donnée n'est simulée.
+  </p>
+
+  <h2 class="sec">3. Inventaire des équipements</h2>
+  <table>
+    <thead><tr><th>IP</th><th>MAC</th><th>Nom</th><th>Constructeur</th><th>OS</th><th>Ports ouverts</th><th>Statut</th><th>Source</th></tr></thead>
+    <tbody>
+      {% for h in hosts %}
+      <tr><td class="mono">{{ h.ip }}</td><td>{{ h.mac or '—' }}</td><td>{{ h.hostname or '—' }}</td><td>{{ h.vendor or '—' }}</td><td>{{ h.os_guess or '—' }}</td><td>{{ h.ports }}</td><td>{{ h.status }}</td><td>{{ h.source or '—' }}</td></tr>
+      {% else %}
+      <tr><td colspan="8">Aucun équipement découvert dans le périmètre autorisé.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="sec">4. Vulnérabilités et findings</h2>
+  <div class="note">
+    Le statut de vérification est déterminant : « Confirmée » exige une preuve d'outil vérifiable.
+    « Potentielle » résulte d'une correspondance version/bannière et ne prouve jamais l'exploitabilité.
+  </div>
+  <table>
+    <thead><tr><th>IP</th><th>Vulnérabilité</th><th>Sévérité</th><th>CVSS</th><th>EPSS</th><th>KEV</th><th>Statut</th><th>Base de preuve</th></tr></thead>
+    <tbody>
+      {% for f in findings %}
+      <tr>
+        <td class="mono">{{ f.ip }}</td>
+        <td>{{ f.title }}</td>
+        <td><span class="badge {{ f.severity }}">{{ f.severity_label }}</span></td>
+        <td>{{ f.cvss_score if f.cvss_score is not none else '—' }}</td>
+        <td>{{ f.epss_score if f.epss_score is not none else '—' }}</td>
+        <td>{{ 'OUI' if f.kev else 'Non' }}</td>
+        <td><span class="status-pill">{{ f.status_label }}</span></td>
+        <td>{{ f.evidence_basis }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8">Aucun finding enregistré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if findings %}
+  <h3>Détail des findings</h3>
+  {% for f in findings[:10] %}
+  <div class="finding {{ f.severity }}">
+    <div class="head">{{ f.title }}</div>
+    <div class="sub">{{ f.ip }} · {{ f.severity_label }} · <span class="status-pill">{{ f.status_label }}</span>{% if f.cve_id %} · <span class="mono">{{ f.cve_id }}</span>{% endif %}</div>
+    {% if f.description %}<p>{{ f.description[:600] }}</p>{% endif %}
+    {% if f.recommended_fix %}<p><strong>Correctif recommandé :</strong> {{ f.recommended_fix[:400] }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <h2 class="sec">5. Sauvegardes et audit de configuration</h2>
+  <table>
+    <thead><tr><th>IP</th><th>Adaptateur</th><th>Protocole</th><th>Statut</th><th>Taille (octets)</th><th>SHA-256</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for b in backups %}
+      <tr><td class="mono">{{ b.ip }}</td><td>{{ b.vendor_adapter }}</td><td>{{ b.protocol }}</td><td>{{ b.status }}</td><td>{{ b.byte_size }}</td><td class="mono">{{ b.sha256[:24] }}…</td><td>{{ (b.created_at or '')[:19] }}</td></tr>
+      {% else %}
+      <tr><td colspan="7">Aucune sauvegarde de configuration enregistrée.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if config_anomalies %}
+  <h3>Anomalies détectées dans les différentiels</h3>
+  <table>
+    <thead><tr><th>Type</th><th>Sévérité</th><th>Élément</th></tr></thead>
+    <tbody>
+      {% for a in config_anomalies %}
+      <tr><td>{{ a.type }}</td><td><span class="badge {{ a.severity }}">{{ a.severity }}</span></td><td class="mono">{{ a.line }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h2 class="sec">6. Alertes ouvertes</h2>
+  <table>
+    <thead><tr><th>Règle</th><th>Sévérité</th><th>Description</th></tr></thead>
+    <tbody>
+      {% for a in alerts %}
+      <tr><td class="mono">{{ a.rule_id }}</td><td><span class="badge {{ a.severity }}">{{ a.severity_label }}</span></td><td>{{ a.description }}</td></tr>
+      {% else %}
+      <tr><td colspan="3">Aucune alerte ouverte.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="sec">7. Plan de remédiation recommandé</h2>
+  {% if recommendations %}
+  <p style="font-size:11px;color:var(--slate)">Chaque action est soumise à une approbation humaine. Ne jamais appliquer un correctif sans sauvegarde préalable et procédure de retour arrière validée.</p>
+  {% endif %}
+  <table>
+    <thead><tr><th>Priorité</th><th>Titre</th><th>Solution</th><th>Impact potentiel</th><th>Retour arrière</th></tr></thead>
+    <tbody>
+      {% for r in recommendations %}
+      <tr>
+        <td><strong>{{ r.priority }}</strong></td>
+        <td>{{ r.title }}</td>
+        <td>{{ r.solution[:320] }}</td>
+        <td>{{ r.potential_impact[:220] }}</td>
+        <td>{{ r.rollback_procedure[:220] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">Aucune recommandation générée.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="sec">Annexe A · Disponibilité réelle des outils</h2>
+  <table>
+    <thead><tr><th>Outil</th><th>Binaire</th><th>Catégorie</th><th>Disponible</th><th>Raison</th></tr></thead>
+    <tbody>
+      {% for t in tools %}
+      <tr><td class="mono">{{ t.name }}</td><td class="mono">{{ t.binary }}</td><td>{{ t.category }}</td><td>{{ 'OUI' if t.available else 'NON' }}</td><td>{{ t.reason or '—' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="sec">Annexe B · Traçabilité (dernières actions)</h2>
+  <table>
+    <thead><tr><th>Horodatage</th><th>Acteur</th><th>Action</th><th>Résultat</th></tr></thead>
+    <tbody>
+      {% for e in audit_trail %}
+      <tr><td class="mono">{{ (e.created_at or '')[:19] }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td><td>{{ e.outcome }}</td></tr>
+      {% else %}
+      <tr><td colspan="4">Aucune entrée d'audit.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="sec">Annexe C · Limites et avertissement</h2>
+  <ul class="points">
+    <li>Rapport produit automatiquement à partir des données réellement persistées : aucune donnée n'est extrapolée.</li>
+    <li>Une correspondance de version ou de bannière n'est jamais une preuve d'exploitabilité ; les statuts le reflètent.</li>
+    <li>Les résultats dépendent de la disponibilité des outils sur l'hôte d'exécution (annexe A) et du périmètre autorisé.</li>
+    <li>Ce document est confidentiel et destiné aux seuls responsables habilités de l'infrastructure auditée.</li>
+    <li>Aucune action de remédiation n'est automatique : toute modification nécessite une approbation humaine explicite.</li>
+  </ul>
+
+  <div class="footer">
+    {{ app_name }} · {{ classification }} · Rapport {{ report_id }} généré le {{ generated_at_human }}.
+  </div>
+</div>
+</body>
+</html>

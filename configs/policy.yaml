@@ -1,0 +1,18 @@
+operation_mode: observation
+passive_only: true
+max_scan_hosts_per_task: 64
+max_tool_timeout_seconds: 60
+require_approval_for_restore: true
+require_approval_for_remediation: true
+allowed_tool_categories:
+  observation:
+    - passive
+  audit:
+    - passive
+    - active
+    - config_read
+  remediation:
+    - passive
+    - active
+    - config_read
+    - config_write

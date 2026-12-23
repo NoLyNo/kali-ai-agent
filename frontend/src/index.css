@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+.card { @apply rounded-xl border border-slate-800 bg-slate-900/70 p-5 shadow-lg; }
+.btn { @apply rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50 transition; }
+.btn-ghost { @apply rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800 transition; }
+.input { @apply w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none; }
+.badge { @apply inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold; }

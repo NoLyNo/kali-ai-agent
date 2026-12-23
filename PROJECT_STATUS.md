@@ -97,6 +97,34 @@ Dernière mise à jour : 2026-12-22
 - Bug réel trouvé en VM et corrigé : le parseur nmap XML lisait l'attribut `port` au lieu de `portid` → services enregistrés sur le port 0 (test de régression ajouté).
 - **Validation double plateforme** : `python -m pytest tests/ -q` → 27 passed sous Windows ET 27 passed sous Kali Linux (VM). Serveur réel démarré dans la VM : `GET /api/v1/health` → 200, `GET /health` → 200.
 
+## Amélioration UI/UX professionnelle - page « Vue d'ensemble » (2026-12-23)
+
+### 1. Design tokens (avant → après)
+- **Avant** : valeurs Tailwind dispersées dans chaque composant (aucune échelle typographique centralisée), cartes homogènes mais non factorisées.
+- **Après** : `frontend/src/styles/tokens.ts` (source unique) - `colors`, `typography` (`pageTitle` 20/600, `section` 13/600 uppercase tracking, `cardTitle`, `value` 24/700 tabular, `label` 11/500 muted, `body`, `meta`), `spacing` (multiples de 4), `radius`, `shadows`, `layout` (`dashboardGrid` 12 colonnes, `card`, `noOverflow` = `min-w-0`, `scrollArea`), `emptyState`. `frontend/tailwind.config.js` étendu (fontSize `page/section/value/label`, `shadow-card`, `spacing-card`).
+
+### 2. Page Vue d'ensemble (et fondations transversales)
+| Problème observé | Correction |
+|---|---|
+| Overflow horizontal (mesuré `overflowX: true` avant) | `min-w-0` sur les enfants flex/grid, container d'actions `flex-wrap` sans `shrink-0`, racine `h-screen overflow-hidden` → **mesuré `overflowX: false` après** |
+| Troncatures (sous-titre, "45 événements en mém…") | troncature propre (`truncate`) + tooltip complet (`title`) sur le compteur d'événements |
+| Sidebar coupée sans scroll | nav `min-h-0 flex-1 overflow-y-auto` (mesuré : scrollHeight 913 > clientHeight 351, scrollable) + **mode repliable icônes** (aria-label, `aria-current` sur l'item actif, footer compact) |
+| Hiérarchie typographique faible | tokens appliqués (titre de page, valeurs tabulaires, labels) |
+| Cartes à densité inégale | KPI uniformisés (icône en pastille, valeur `tabular-nums`), topologie à hauteur fixe |
+| Jauge peu lisible | bandes de seuils colorées + légende, formule déplacée en tooltip |
+| « 0 liens » non exploité | état vide actionnable : « Lancer une découverte AUTO » |
+| Incidents surchargés | temps relatif (« il y a 5 min ») + bordure colorée par sévérité |
+| Graphique peu lisible | tooltip enrichi (unités, jour), légende, axes épurés |
+| Enquête IA passive | actions réelles : « Corréler CVE ↔ services » et « Ouvrir l'assistant » |
+
+### 3. Vérifications
+- `npx tsc --noEmit` → **0 erreur** · `npm test` → **9 passed** · `npm run build` → **succès**.
+- Rendu : overflow horizontal mesuré et corrigé à la largeur disponible (255 px du navigateur intégré). **1366/1536/1920 px NON vérifiables visuellement depuis cette session** (le viewport du navigateur intégré n'est pas redimensionnable) ; le code repose sur des breakpoints Tailwind (`md:`, `xl:`) et aucune largeur fixe hors sidebar repliable - à confirmer sur un écran large.
+
+### 4. Non touché (et pourquoi)
+- Les autres pages : règle « une page à la fois » - elles restent dans l'état validé précédemment.
+- Aucun changement backend ni format de données API ; aucune nouvelle dépendance UI.
+
 ## Mission « application fonctionnelle et à jour » - 2026-12-23
 
 ### 1. Inventaire Phase 0 (état AVANT)

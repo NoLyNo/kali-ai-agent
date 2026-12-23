@@ -44,9 +44,40 @@ def init_db() -> None:
         from backend.core.logging import get_logger
 
         get_logger("database").info("schema_managed_by_alembic", extra={"event": "startup"})
+        _warn_if_schema_outdated(_engine)
     else:
         Base.metadata.create_all(_engine)
     _SessionLocal = sessionmaker(bind=_engine, autoflush=False, autocommit=False, expire_on_commit=False)
+
+
+def _warn_if_schema_outdated(engine) -> None:
+    """Log a clear warning when the database revision is behind the migrations head.
+
+    Diagnostic only: it never blocks startup nor modifies the schema.
+    """
+    try:
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+        from sqlalchemy import text
+
+        from backend.core.config import PROJECT_ROOT
+        from backend.core.logging import get_logger
+
+        head = ScriptDirectory.from_config(Config(str(PROJECT_ROOT / "alembic.ini"))).get_current_head()
+        with engine.connect() as connection:
+            current = connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
+        if head and current != head:
+            get_logger("database").warning(
+                "database_schema_outdated",
+                extra={
+                    "event": "startup",
+                    "current": current,
+                    "head": head,
+                    "hint": "Exécutez: python scripts/migrate_db.py",
+                },
+            )
+    except Exception:  # noqa: BLE001 - a diagnostic must never break startup
+        return
 
 
 def get_engine():

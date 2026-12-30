@@ -46,6 +46,15 @@ class Orchestrator:
         task_id: str | None = None,
     ) -> dict[str, Any]:
         payload = payload or {}
+        from backend.agents.lifecycle import agent_lifecycle
+
+        if not agent_lifecycle.is_running(db):
+            from backend.core.errors import Conflict
+
+            raise Conflict(
+                "Agent arrêté : aucune tâche n'est acceptée",
+                {"hint": "POST /api/v1/agents/control {action: start}", "lifecycle": agent_lifecycle.status(db)["state"]},
+            )
         if agent_name not in AUTHORIZED_AGENT_ACTIONS:
             raise ValueError(f"Unknown agent '{agent_name}'")
         if action not in AUTHORIZED_AGENT_ACTIONS[agent_name]:

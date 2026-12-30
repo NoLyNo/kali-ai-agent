@@ -24,6 +24,27 @@ def tool_catalog(_: User = Depends(require_permission("read")), db: Session = De
     return tool_manager.catalog(db)
 
 
+@router.post("/tools/detect")
+def detect_tools(
+    actor: User = Depends(require_permission("configure")),
+    db: Session = Depends(get_db),
+):
+    """Scan PATH for known Kali tools and merge with the whitelisted registry."""
+    from backend.security.audit import record_audit
+    from backend.tools.dynamic import detect_all
+
+    result = detect_all(db)
+    record_audit(db, actor.username, "tools.detect", details=result["counts"])
+    return result
+
+
+@router.get("/tools/detected")
+def detected_tools(_: User = Depends(require_permission("read"))):
+    from backend.tools.dynamic import last_detection
+
+    return last_detection()
+
+
 @router.patch("/tools/{tool_name}/enabled")
 def set_tool_enabled(
     tool_name: str,

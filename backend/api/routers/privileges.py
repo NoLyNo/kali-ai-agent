@@ -73,6 +73,40 @@ def history(
     return privilege_manager.history(db, limit)
 
 
+class TerminalApprovalRequest(BaseModel):
+    command_preview: str = Field(default="", max_length=200)
+    justification: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/terminal-approval", status_code=201)
+def request_terminal_approval(
+    body: TerminalApprovalRequest,
+    actor: User = Depends(require_permission("read")),
+    db: Session = Depends(get_db),
+):
+    """Create a pending approval for a sudo command in the integrated terminal."""
+    from backend.database.models import ApprovalRequest
+    from backend.security.audit import record_audit
+
+    request = ApprovalRequest(
+        action_type="terminal_sudo",
+        target_type="terminal",
+        target_id=actor.username,
+        justification=body.justification,
+        payload={"command_preview": body.command_preview, "requested_by": actor.username},
+        requested_by=actor.username,
+    )
+    db.add(request)
+    db.commit()
+    db.refresh(request)
+    record_audit(db, actor.username, "terminal.approval_requested", request.id, details={"command_preview": body.command_preview[:100]})
+    return {
+        "approval_id": request.id,
+        "status": request.status,
+        "note": "Un administrateur doit l'approuver (POST /api/v1/approvals/{id}/decide), puis saisir cet identifiant dans le terminal.",
+    }
+
+
 @router.get("/sudoers-recommendation")
 def sudoers_recommendation(_: User = Depends(require_permission("configure"))):
     return privilege_manager.sudoers_recommendation()

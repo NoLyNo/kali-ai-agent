@@ -35,6 +35,7 @@ FORBIDDEN_OPERATIONS = {
 }
 
 SENSITIVE_OPERATIONS = {
+    "terminal_sudo",
     "restore_config",
     "execute_plan",
     "apply_patch",
@@ -101,6 +102,15 @@ class AuthorizationEngine:
 
         # 4. Permission (RBAC of the acting user).
         permission = self._required_permission(tool, request.operation, category)
+        if user is None:
+            return AuthorizationDecision(
+                category=category,
+                allowed=False,
+                reason="Utilisateur inconnu : aucune permission évaluable",
+                required_permission=permission,
+                operation_fingerprint=fingerprint,
+                checks=checks + [{"check": "permission", "ok": False, "detail": "utilisateur inconnu"}],
+            )
         if not has_permission(user, permission):
             return AuthorizationDecision(
                 category=category,

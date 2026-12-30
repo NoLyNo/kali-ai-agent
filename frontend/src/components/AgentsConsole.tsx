@@ -3,6 +3,7 @@ import { api, post } from '../api'
 import type { AgentInfo } from '../types'
 import { Empty, ErrorBox, StatusBadge, fmtDate } from './common'
 import AutonomyPanel from './AutonomyPanel'
+import AgentLifecyclePill from './AgentLifecyclePill'
 
 interface TaskRow {
   id: string
@@ -38,7 +39,15 @@ const STATUS_GROUP: Record<string, string> = {
   failed: 'failed',
 }
 
-export default function AgentsConsole() {
+export default function AgentsConsole({
+  lifecycle,
+  lifecycleBusy,
+  onLifecycle,
+}: {
+  lifecycle?: any
+  lifecycleBusy?: boolean
+  onLifecycle?: (action: 'start' | 'stop') => void
+}) {
   const [agents, setAgents] = useState<AgentInfo[]>([])
   const [agent, setAgent] = useState('')
   const [action, setAction] = useState('')
@@ -93,6 +102,7 @@ export default function AgentsConsole() {
 
   return (
     <div className="space-y-6">
+      <AgentLifecyclePill lifecycle={lifecycle ?? null} busy={Boolean(lifecycleBusy)} detailed onControl={onLifecycle ?? (() => {})} />
       <AutonomyPanel />
       <ErrorBox error={error} />
 

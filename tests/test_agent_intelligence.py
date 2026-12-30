@@ -36,6 +36,21 @@ def test_aggregate_real_mission_results(client, auth_headers):
     assert body["recovery"] == []
 
 
+def test_tools_used_and_unavailable_are_reported(client, auth_headers):
+    created = client.post("/api/v1/missions", json={"objective": "découverte de 127.0.0.1", "target": "127.0.0.1"}, headers=auth_headers).json()
+    assert client.post(f"/api/v1/missions/{created['id']}/run", headers=auth_headers).status_code == 200
+    _wait_runner(client, auth_headers)
+
+    body = client.get(f"/api/v1/missions/{created['id']}/intelligence", headers=auth_headers).json()
+    tools = body["tools"]
+    assert "local_arp_table" in tools["used"]  # always runs (builtin)
+    assert isinstance(tools["unavailable"], list)
+    for entry in tools["unavailable"]:
+        assert entry["reason"]
+        assert isinstance(entry["alternatives"], list)
+        assert entry["tool"] not in tools["used"]
+
+
 def test_conflicts_are_detected_not_resolved(client, auth_headers):
     db = get_session_factory()()
     try:

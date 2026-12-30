@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Activity, AlertTriangle, Bot, CheckCircle2, FileText, Gauge, HeartPulse, Info,
-  Radar, RefreshCw, Server, ShieldAlert, Wifi,
+  Radar, RefreshCw, Server, ShieldAlert, Wifi, Wrench,
 } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api, patch, post } from '../api'
@@ -360,9 +360,48 @@ function EventFeed({ events }: { events: EventMessage[] }) {
   )
 }
 
+// ────────────────────────── Kali tools widget ──────────────────────────
+
+function KaliToolsWidget({ onOpenTools, agentRunning }: { onOpenTools: () => void; agentRunning: boolean }) {
+  const [catalog, setCatalog] = useState<any>(null)
+  useEffect(() => { api('/kali-tools').then(setCatalog).catch(() => {}) }, [])
+  const teams = catalog ? Object.entries(catalog.counts.by_team || {}).slice(0, 5) : []
+  return (
+    <div className="card min-w-0">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><Wrench className="h-4 w-4 text-sky-400" /> Outils Kali</h3>
+        <button className="text-[10px] text-sky-400 hover:underline disabled:text-slate-600" onClick={onOpenTools} disabled={!agentRunning}>Gérer →</button>
+      </div>
+      {!agentRunning && <div className="mb-2 rounded bg-red-950/40 px-2 py-1 text-[10px] text-red-300">Agent arrêté : les outils restent consultables, l'exécution est désactivée.</div>}
+      {!catalog ? (
+        <div className="text-xs text-slate-500">Chargement…</div>
+      ) : catalog.counts.available === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-4 text-xs text-slate-500">
+          <span>Aucun outil de la liste blanche disponible sur cet hôte.</span>
+          <button className="btn-ghost text-[11px]" onClick={onOpenTools}>Lancer la détection</button>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold tabular-nums text-slate-100">{catalog.counts.available}/{catalog.counts.total}</span>
+            <span className="text-[10px] text-slate-500">outils disponibles</span>
+          </div>
+          <div className="mt-2 space-y-1">
+            {teams.map(([team, count]) => (
+              <div key={team} className="flex items-center justify-between text-[11px] text-slate-400">
+                <span className="capitalize">{team}</span><span className="tabular-nums text-slate-300">{String(count)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 // ────────────────────────── main view ──────────────────────────
 
-export default function Overview({ onNavigate, events }: { onNavigate: (s: Section) => void; events: EventMessage[] }) {
+export default function Overview({ onNavigate, events, agentRunning = true }: { onNavigate: (s: Section) => void; events: EventMessage[]; agentRunning?: boolean }) {
   const [data, setData] = useState<Operations | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -429,6 +468,7 @@ export default function Overview({ onNavigate, events }: { onNavigate: (s: Secti
           </div>
           <AiInvestigation summary={data.ai_summary} onOpenAssistant={() => onNavigate('assistant')} onCorrelate={correlateCves} busy={correlating} />
           <Attribution items={data.attribution} />
+          <KaliToolsWidget onOpenTools={() => onNavigate('tools')} agentRunning={agentRunning} />
         </div>
 
         <div className="min-w-0 space-y-4 xl:col-span-6">

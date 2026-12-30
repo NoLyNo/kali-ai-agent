@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   Activity, Archive, Bot, ClipboardCheck, Clock, Crosshair, Cpu, FileText, Flag, Flame, FlaskConical, GitBranch, Globe,
   KeySquare, Layers, LayoutDashboard, LogOut, Map, Network, PanelLeftClose, PanelLeftOpen, Radar, Search, Server, Settings, ShieldAlert, ShieldCheck, ShieldHalf,
-  Siren, Users, Wifi, Wrench,
+  Siren, SquareTerminal, Users, Wifi, Wrench,
 } from 'lucide-react'
 import { api, getToken, post, setToken, setUnauthorizedHandler } from './api'
 import type { EventMessage, Section } from './types'
@@ -28,6 +28,8 @@ import ExploitationLab from './components/ExploitationLab'
 import Soc from './components/Soc'
 import ToolsManager from './components/ToolsManager'
 import PrivilegeCenter from './components/PrivilegeCenter'
+import TerminalDrawer from './components/TerminalDrawer'
+import AgentLifecyclePill, { type LifecycleView } from './components/AgentLifecyclePill'
 import AIAssistant from './components/AIAssistant'
 import Reports from './components/Reports'
 import SettingsPanel from './components/SettingsPanel'
@@ -141,6 +143,10 @@ export default function App() {
   const [sessionExpired, setSessionExpired] = useState(false)
   const [section, setSection] = useState<Section>('overview')
   const [collapsed, setCollapsed] = useState(false)
+  const [terminalOpen, setTerminalOpen] = useState(false)
+  const [terminalCommand, setTerminalCommand] = useState<string | null>(null)
+  const [lifecycle, setLifecycle] = useState<LifecycleView | null>(null)
+  const [lifecycleBusy, setLifecycleBusy] = useState(false)
   const [mode, setMode] = useState('observation')
   const [events, setEvents] = useState<EventMessage[]>([])
   const [wsConnected, setWsConnected] = useState(false)
@@ -194,6 +200,38 @@ export default function App() {
       ws?.close()
     }
   }, [authenticated])
+
+  useEffect(() => {
+    if (!authenticated) return
+    api<LifecycleView>('/agents/lifecycle').then(setLifecycle).catch(() => {})
+  }, [authenticated])
+
+  // State updates come from the existing WebSocket, never from HTTP polling.
+  useEffect(() => {
+    const last = events[events.length - 1]
+    if (last?.type === 'agent.lifecycle') {
+      const payload = last.payload as { state?: string; detail?: string }
+      setLifecycle(prev => ({
+        state: payload.state || 'STOPPED',
+        running: payload.state === 'RUNNING',
+        last_started_at: prev?.last_started_at ?? null,
+        last_error: payload.state === 'FAILED' ? payload.detail || '' : prev?.last_error || '',
+        started_by: prev?.started_by ?? null,
+      }))
+    }
+  }, [events])
+
+  async function controlLifecycle(action: 'start' | 'stop') {
+    setLifecycleBusy(true)
+    try {
+      const res = await post<LifecycleView>('/agents/control', { action })
+      setLifecycle(prev => ({ ...(prev || {}), ...res }))
+    } catch (e: any) {
+      setLifecycle(prev => ({ ...(prev || { state: 'FAILED', running: false }), state: 'FAILED', running: false, last_error: e.message }))
+    } finally {
+      setLifecycleBusy(false)
+    }
+  }
 
   async function logout() {
     try { await post('/auth/logout', {}) } catch { /* ignore */ }
@@ -274,19 +312,25 @@ export default function App() {
             <h1 className="truncate text-xl font-semibold text-slate-100">{NAV.find(n => n.id === section)?.label}</h1>
             <p className="truncate text-xs text-slate-400">Données réelles uniquement · périmètre autorisé contraigné par politique</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2 text-xs text-slate-400" title={`${events.length} événements reçus en mémoire depuis la connexion`}>
-            <Network className="h-4 w-4 text-sky-400" />
-            <span className="tabular-nums">{events.length}</span> événements
+          <div className="flex shrink-0 items-center gap-3 text-xs text-slate-400">
+            <AgentLifecyclePill lifecycle={lifecycle} busy={lifecycleBusy} onControl={controlLifecycle} />
+            <span className="flex items-center gap-2" title={`${events.length} événements reçus en mémoire depuis la connexion`}>
+              <Network className="h-4 w-4 text-sky-400" />
+              <span className="tabular-nums">{events.length}</span> événements
+            </span>
+            <button className="btn-ghost flex items-center gap-1.5 text-[11px]" onClick={() => setTerminalOpen(true)} aria-label="Ouvrir le terminal">
+              <SquareTerminal className="h-3.5 w-3.5" /> Terminal
+            </button>
           </div>
         </header>
 
-        {section === 'overview' && <Overview onNavigate={setSection} events={events} />}
+        {section === 'overview' && <Overview onNavigate={setSection} events={events} agentRunning={lifecycle?.running ?? true} />}
         {section === 'map' && <NetworkMap />}
         {section === 'scanner' && <NetworkScanner />}
         {section === 'equipment' && <EquipmentOnboarding />}
         {section === 'vulnerabilities' && <Vulnerabilities />}
         {section === 'monitoring' && <LiveMonitoring events={events} />}
-        {section === 'agents' && <AgentsConsole />}
+        {section === 'agents' && <AgentsConsole lifecycle={lifecycle} lifecycleBusy={lifecycleBusy} onLifecycle={controlLifecycle} />}
         {section === 'assessments' && <Assessments />}
         {section === 'campaigns' && <Campaigns />}
         {section === 'configs' && <ConfigCenter />}
@@ -300,11 +344,19 @@ export default function App() {
         {section === 'compliance' && <Compliance />}
         {section === 'exploitation' && <ExploitationLab />}
         {section === 'soc' && <Soc />}
-        {section === 'tools' && <ToolsManager />}
+        {section === 'tools' && (
+          <ToolsManager
+            onOpenTerminal={(command) => {
+              setTerminalCommand(command)
+              setTerminalOpen(true)
+            }}
+          />
+        )}
         {section === 'privileges' && <PrivilegeCenter />}
         {section === 'assistant' && <AIAssistant onNavigate={setSection} />}
         {section === 'reports' && <Reports />}
         {section === 'settings' && <SettingsPanel />}
+        <TerminalDrawer open={terminalOpen} initialCommand={terminalCommand} onClose={() => { setTerminalOpen(false); setTerminalCommand(null) }} />
       </main>
     </div>
   )

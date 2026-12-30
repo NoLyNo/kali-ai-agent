@@ -167,6 +167,7 @@ def create_app() -> FastAPI:
         soc,
         system,
         tasks,
+        terminal,
         tools,
         vulnerabilities,
     )
@@ -204,6 +205,7 @@ def create_app() -> FastAPI:
         app.include_router(module.router)
 
     app.include_router(monitoring.ws_router)
+    app.include_router(terminal.ws_router)
     app.include_router(system.root_router)
     return app
 

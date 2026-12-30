@@ -813,6 +813,18 @@ class PrivilegeSession(TimestampMixin, Base):
     granted_by: Mapped[str] = mapped_column(String(32), default="local-helper", nullable=False)
 
 
+class AgentLifecycleState(TimestampMixin, Base):
+    """Persisted global agent lifecycle (survives a server reload)."""
+
+    __tablename__ = "agent_lifecycle_state"
+    id: Mapped[str] = mapped_column(String(16), primary_key=True, default="global")
+    # STOPPED | STARTING | RUNNING | STOPPING | FAILED
+    state: Mapped[str] = mapped_column(String(16), default="RUNNING", server_default="RUNNING", nullable=False)
+    last_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    started_by: Mapped[str | None] = mapped_column(String(64))
+
+
 class ToolHealthCheck(Base):
     """History of real tool availability checks (bounded retention)."""
 

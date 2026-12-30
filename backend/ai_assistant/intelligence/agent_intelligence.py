@@ -18,6 +18,52 @@ from backend.database.models import Mission, MissionTask
 RECONCILED_METRICS = ("hosts", "services_found", "alerts_created", "created", "updated", "potential", "unverified", "imported")
 
 
+def _alternatives(db: Session, tool: str) -> list[str]:
+    """Available alternatives for the capabilities of an unavailable tool."""
+    from backend.kali_tools.intelligence import compare_tools
+    from backend.tools.manager import DEFAULT_METADATA, TOOL_METADATA
+
+    capabilities = ({**DEFAULT_METADATA, **TOOL_METADATA.get(tool, {})}).get("capabilities") or []
+    alternatives: set[str] = set()
+    for capability in capabilities[:2]:
+        comparison = compare_tools(db, capability)
+        alternatives.update(t["tool_id"] for t in comparison["tools"] if t["available"] and t["tool_id"] != tool)
+    return sorted(alternatives)[:3]
+
+
+def _collect_tools(db: Session, tasks: list[MissionTask]) -> dict[str, Any]:
+    """What each task really used (from persisted results) and what was unavailable."""
+    used: set[str] = set()
+    unavailable: dict[str, str] = {}
+    for task in tasks:
+        result = task.result or {}
+        data = result.get("data") if isinstance(result, dict) else None
+        if not isinstance(data, dict):
+            continue
+        for key in ("tool", "tool_used"):
+            if data.get(key):
+                used.add(str(data[key]))
+        for attempt in data.get("attempts") or []:
+            if not isinstance(attempt, dict):
+                continue
+            name = str(attempt.get("tool") or "")
+            if not name:
+                continue
+            if attempt.get("status") == "ok":
+                used.add(name)
+            elif attempt.get("status") == "unavailable":
+                unavailable.setdefault(name, str(attempt.get("reason") or "indisponible"))
+    return {
+        "used": sorted(used),
+        "unavailable": [
+            {"tool": tool, "reason": reason[:200], "alternatives": _alternatives(db, tool)}
+            for tool, reason in sorted(unavailable.items())
+            if tool not in used
+        ][:10],
+        "note": "Outils réellement utilisés et indisponibles déclarés ; alternatives issues du registre réel.",
+    }
+
+
 def _extract_metrics(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         return {}
@@ -86,6 +132,7 @@ def aggregate_mission_results(db: Session, mission_id: str) -> dict[str, Any]:
         "conflicts": conflicts,
         "recovery": recovery,
         "evidence_references": sorted(evidence_references),
+        "tools": _collect_tools(db, tasks),
         "verification": {
             "all_tasks_completed": len(tasks) > 0 and len(completed) == len(tasks),
             "any_failed": bool(failed),

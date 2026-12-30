@@ -2,7 +2,84 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Cpu, HardDrive, MemoryStick, Wrench } from 'lucide-react'
 import { api, patch, post } from '../api'
 import type { ResourcesStatus, ToolCatalog, ToolFiche } from '../types'
-import { Empty, ErrorBox, StatusBadge } from './common'
+import { Empty, ErrorBox, StatusBadge, fmtDate } from './common'
+
+interface DetectedTool {
+  tool_id: string
+  binary: string
+  available: boolean
+  version: string | null
+  reason: string
+  pilotable: boolean
+  path: string | null
+  team: string | null
+}
+
+function DetectionCard({ onOpenTerminal }: { onOpenTerminal?: (command: string) => void }) {
+  const [detected, setDetected] = useState<{ detected_at: string | null; counts: Record<string, number>; tools: DetectedTool[]; note: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    try { setDetected(await api('/tools/detected')) } catch (e: any) { setError(e.message) }
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  async function detect() {
+    setBusy(true); setError('')
+    try { setDetected(await post('/tools/detect', {})) }
+    catch (e: any) { setError(e.message) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="card min-w-0 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Détection dynamique des outils Kali</h2>
+        <div className="flex items-center gap-2 text-[10px] text-slate-500">
+          {detected?.detected_at && <span>dernière détection : {fmtDate(detected.detected_at)}</span>}
+          <button className="btn-ghost text-[11px]" onClick={detect} disabled={busy}>{busy ? '…' : 'Re-détecter'}</button>
+        </div>
+      </div>
+      <ErrorBox error={error} />
+      {!detected || detected.tools.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-6 text-xs text-slate-500">
+          <span>Aucune détection depuis le démarrage.</span>
+          <button className="btn text-[11px]" onClick={detect} disabled={busy}>Lancer la détection</button>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 text-[10px]">
+            <span className="badge bg-emerald-600/20 text-emerald-300">{detected.counts.available} disponibles</span>
+            <span className="badge bg-sky-600/20 text-sky-300">{detected.counts.pilotable} pilotables</span>
+            <span className="badge bg-slate-700/40 text-slate-300">{detected.counts.kali_tools_found} trouvés dans le PATH</span>
+          </div>
+          <div className="grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto pr-1 md:grid-cols-3 xl:grid-cols-4">
+            {detected.tools.map(tool => (
+              <div key={tool.tool_id} className="min-w-0 rounded border border-slate-800 px-2 py-1 text-[10px]">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${tool.available ? 'bg-emerald-400' : 'bg-slate-600'}`} />
+                    <span className="truncate text-slate-300" title={tool.reason || tool.path || ''}>{tool.tool_id}</span>
+                  </span>
+                  {tool.version && <span className="shrink-0 text-slate-500">{tool.version}</span>}
+                </div>
+                <div className="mt-0.5 flex items-center justify-between gap-1">
+                  <span className={tool.available ? 'text-emerald-300' : 'text-slate-500'}>{tool.available ? 'disponible' : 'indisponible'}</span>
+                  {tool.pilotable && tool.available && onOpenTerminal ? (
+                    <button className="text-sky-400 hover:underline" onClick={() => onOpenTerminal(tool.binary)}>Exécuter</button>
+                  ) : (
+                    <span className="text-slate-600">{tool.pilotable ? '' : 'non piloté'}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="text-[10px] text-slate-500">{detected?.note || 'La détection lit le PATH et le registre en liste blanche ; aucune installation automatique.'}</p>
+    </div>
+  )
+}
 
 const TEAM_COLORS: Record<string, string> = {
   red: 'bg-red-600/25 text-red-300',
@@ -68,7 +145,7 @@ function ResourcesCard() {
   )
 }
 
-export default function ToolsManager() {
+export default function ToolsManager({ onOpenTerminal }: { onOpenTerminal?: (command: string) => void }) {
   const [catalog, setCatalog] = useState<ToolCatalog | null>(null)
   const [team, setTeam] = useState('all')
   const [onlyAvailable, setOnlyAvailable] = useState(false)
@@ -105,6 +182,7 @@ export default function ToolsManager() {
   return (
     <div className="space-y-6">
       <ResourcesCard />
+      <DetectionCard onOpenTerminal={onOpenTerminal} />
       <ErrorBox error={error} />
       {notice && <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2 text-xs text-emerald-200">{notice}</div>}
 

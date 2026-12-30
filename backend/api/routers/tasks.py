@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 
 from backend.agents.orchestrator import AUTHORIZED_AGENT_ACTIONS, orchestrator
 from backend.agents.registry import agent_catalog
+from pydantic import BaseModel, Field
+
 from backend.api.schemas import TaskCreate
 from backend.core.errors import ValidationError
 from backend.database.base import get_db
@@ -15,6 +17,35 @@ from backend.database.repository import get_or_404, list_all
 from backend.security.rbac import require_permission
 
 router = APIRouter(prefix="/api/v1", tags=["tasks"])
+
+
+class AgentControl(BaseModel):
+    action: str = Field(pattern=r"^(start|stop)$")
+
+
+@router.get("/agents/lifecycle")
+def get_lifecycle(
+    _: User = Depends(require_permission("read")),
+    db: Session = Depends(get_db),
+):
+    from backend.agents.lifecycle import agent_lifecycle
+
+    return agent_lifecycle.status(db)
+
+
+@router.post("/agents/control")
+def control_agent(
+    body: AgentControl,
+    actor: User = Depends(require_permission("configure")),
+    db: Session = Depends(get_db),
+):
+    """Drive the EXISTING orchestrator lifecycle (start/stop), persisted and audited."""
+    from backend.agents.lifecycle import agent_lifecycle
+    from backend.security.audit import record_audit
+
+    result = agent_lifecycle.start(db, actor.username) if body.action == "start" else agent_lifecycle.stop(db, actor.username)
+    record_audit(db, actor.username, f"agent.control.{body.action}", details={"state": result["state"]})
+    return result
 
 
 @router.get("/agents")
